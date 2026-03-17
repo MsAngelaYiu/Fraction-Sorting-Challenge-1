@@ -1,0 +1,257 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Trophy, 
+  ArrowLeft, 
+  RefreshCw, 
+  CheckCircle, 
+  XCircle, 
+  Star, 
+  GraduationCap, 
+  Info, 
+  Medal, 
+  Crown, 
+  Rocket, 
+  Zap 
+} from 'lucide-react';
+
+const App = () => {
+  const [gameState, setGameState] = useState('start'); // 'start', 'playing', 'finished'
+  const [score, setScore] = useState(0);
+  const [currentFractionIndex, setCurrentFractionIndex] = useState(0);
+  const [feedback, setFeedback] = useState(null); // 'correct', 'incorrect'
+  const [history, setHistory] = useState([]);
+
+  const fractionPool = [
+    { num: 1, den: 2, simplest: true, explanation: "1 and 2 don't have any common factors other than 1." },
+    { num: 4, den: 8, simplest: false, explanation: "Both 4 and 8 can be divided by 2 or 4!" },
+    { num: 3, den: 5, simplest: true, explanation: "3 and 5 are both prime numbers; they can't be reduced further." },
+    { num: 6, den: 9, simplest: false, explanation: "Both 6 and 9 are in the 3 times table! (Divide by 3)" },
+    { num: 7, den: 11, simplest: true, explanation: "There is no number that divides into both 7 and 11 evenly." },
+    { num: 10, den: 20, simplest: false, explanation: "Easy one! Both end in 0, so they can be divided by 10." },
+    { num: 2, den: 3, simplest: true, explanation: "2 and 3 are consecutive numbers; they are already at their simplest." },
+    { num: 8, den: 12, simplest: false, explanation: "Both are even! You can divide them by 2 or 4." },
+    { num: 5, den: 7, simplest: true, explanation: "No common factors here. This is the simplest name." },
+    { num: 9, den: 15, simplest: false, explanation: "Think of the 3 times table. 9 and 15 both belong there!" },
+    { num: 1, den: 4, simplest: true, explanation: "Whenever the top number is 1, it's always in simplest form!" },
+    { num: 12, den: 16, simplest: false, explanation: "Both are multiples of 4. (12 ÷ 4 = 3, 16 ÷ 4 = 4)" },
+  ];
+
+  const getTitle = (percentage) => {
+    if (percentage === 100) return { name: "Grandmaster of Fractions", icon: <Crown className="text-yellow-400" size={48} />, color: "text-yellow-600", bg: "bg-yellow-50" };
+    if (percentage >= 80) return { name: "Fraction Expert", icon: <Medal className="text-blue-400" size={48} />, color: "text-blue-600", bg: "bg-blue-50" };
+    if (percentage >= 60) return { name: "Rising Star", icon: <Rocket className="text-purple-400" size={48} />, color: "text-purple-600", bg: "bg-purple-50" };
+    return { name: "Fraction Apprentice", icon: <Zap className="text-orange-400" size={48} />, color: "text-orange-600", bg: "bg-orange-50" };
+  };
+
+  const currentFraction = fractionPool[currentFractionIndex];
+
+  const handleGuess = (guessSimplest) => {
+    if (feedback) return;
+
+    const isCorrect = currentFraction.simplest === guessSimplest;
+    setFeedback(isCorrect ? 'correct' : 'incorrect');
+    
+    if (isCorrect) {
+      setScore(s => s + 1);
+      setTimeout(() => {
+        proceedToNext(true);
+      }, 1000);
+    }
+  };
+
+  const proceedToNext = (isCorrect) => {
+    setHistory([...history, { ...currentFraction, result: isCorrect }]);
+    setFeedback(null);
+    if (currentFractionIndex < fractionPool.length - 1) {
+      setCurrentFractionIndex(i => i + 1);
+    } else {
+      setGameState('finished');
+    }
+  };
+
+  const restartGame = () => {
+    setGameState('playing');
+    setScore(0);
+    setCurrentFractionIndex(0);
+    setFeedback(null);
+    setHistory([]);
+  };
+
+  if (gameState === 'start') {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans text-white">
+        <div className="max-w-md w-full bg-slate-800 rounded-3xl shadow-2xl p-8 text-center border-t-4 border-indigo-500">
+          <div className="bg-indigo-500/20 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6 border-2 border-indigo-500/50">
+            <Crown size={48} className="text-indigo-400" />
+          </div>
+          <h1 className="text-3xl font-bold mb-4">Quest for the Grandmaster</h1>
+          <p className="text-slate-400 mb-8 leading-relaxed">
+            Sort the fractions correctly to climb the ranks. 
+            Can you achieve the ultimate title of <span className="text-yellow-400 font-bold">Grandmaster</span>?
+          </p>
+          <button 
+            onClick={() => setGameState('playing')}
+            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-black py-4 rounded-2xl shadow-[0_0_20px_rgba(79,70,229,0.4)] transition-all active:scale-95 text-xl tracking-wide uppercase"
+          >
+            Enter the Arena
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameState === 'finished') {
+    const percentage = Math.round((score / fractionPool.length) * 100);
+    const title = getTitle(percentage);
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans">
+        <div className="max-w-2xl w-full bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+          <div className={`p-10 text-center ${title.bg} border-b border-slate-100`}>
+            <div className="mb-4 inline-block p-4 bg-white rounded-full shadow-lg animate-bounce">
+              {title.icon}
+            </div>
+            <p className="uppercase tracking-[0.2em] text-slate-500 font-bold text-sm mb-1">Your Rank</p>
+            <h1 className={`text-4xl font-black mb-4 ${title.color}`}>{title.name}</h1>
+            <div className="flex justify-center gap-2 mb-2">
+              {[...Array(5)].map((_, i) => (
+                <Star key={i} size={24} className={i < (score/fractionPool.length)*5 ? "text-yellow-400 fill-yellow-400" : "text-slate-200"} />
+              ))}
+            </div>
+            <p className="text-slate-600 font-medium">You solved {score} out of {fractionPool.length} challenges!</p>
+          </div>
+
+          <div className="p-8">
+            <h3 className="text-slate-400 font-bold uppercase text-xs mb-4 tracking-widest text-center">Challenge History</h3>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-8">
+              {history.map((item, idx) => (
+                <div key={idx} className={`aspect-square rounded-xl border-2 flex flex-col items-center justify-center ${item.result ? 'bg-emerald-50 border-emerald-100' : 'bg-rose-50 border-rose-100'}`}>
+                  <div className="flex flex-col items-center font-bold text-slate-700 text-sm">
+                    <span>{item.num}</span>
+                    <div className="h-0.5 w-3 bg-slate-400 my-0.5" />
+                    <span>{item.den}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <button 
+              onClick={restartGame}
+              className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-3 transition-all shadow-lg shadow-slate-200"
+            >
+              <RefreshCw size={20} /> Re-Enter the Challenge
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans select-none">
+      <div className="max-w-4xl mx-auto">
+        {/* Progress Header */}
+        <div className="flex justify-between items-center mb-8">
+          <div className="bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200 flex items-center gap-4">
+            <div className="flex flex-col">
+              <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Question</span>
+              <span className="text-xl font-black text-indigo-600 leading-none">{currentFractionIndex + 1}<span className="text-slate-300">/</span>{fractionPool.length}</span>
+            </div>
+            <div className="w-24 md:w-48 h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-indigo-500 transition-all duration-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]"
+                style={{ width: `${(currentFractionIndex / fractionPool.length) * 100}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="bg-white px-5 py-3 rounded-2xl shadow-sm border border-slate-200 text-right">
+            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Accuracy</span>
+            <span className="text-xl font-black text-indigo-600 leading-none">{score} PTS</span>
+          </div>
+        </div>
+
+        {/* Game Area */}
+        <div className="relative">
+          {/* Feedback Overlay */}
+          {feedback && (
+            <div className={`absolute inset-0 z-20 flex flex-col items-center justify-center rounded-[2.5rem] p-6 text-center animate-in fade-in zoom-in duration-200 ${feedback === 'correct' ? 'bg-emerald-500/95' : 'bg-rose-500/95'}`}>
+              {feedback === 'correct' ? (
+                <div className="flex flex-col items-center">
+                  <div className="bg-white rounded-full p-6 shadow-2xl mb-4 animate-bounce">
+                    <CheckCircle size={64} className="text-emerald-500" />
+                  </div>
+                  <span className="text-white text-5xl font-black uppercase tracking-tighter">Spot On!</span>
+                </div>
+              ) : (
+                <div className="max-w-md w-full animate-in slide-in-from-bottom-4">
+                  <h3 className="text-white text-3xl font-black mb-4 uppercase flex items-center justify-center gap-3">
+                    <Info size={32} /> Analysis Needed
+                  </h3>
+                  <div className="bg-white rounded-[2rem] p-8 text-slate-800 shadow-2xl mb-8 border-b-8 border-slate-100">
+                    <div className="flex justify-center items-center gap-6 mb-6">
+                       <div className="flex flex-col items-center font-black text-5xl text-slate-900">
+                          <span>{currentFraction.num}</span>
+                          <div className="h-2 w-10 bg-indigo-600 my-1 rounded-full" />
+                          <span>{currentFraction.den}</span>
+                       </div>
+                    </div>
+                    <p className="text-xl font-bold text-slate-600 leading-tight">
+                      {currentFraction.explanation}
+                    </p>
+                  </div>
+                  <button 
+                    onClick={() => proceedToNext(false)}
+                    className="bg-white text-rose-600 font-black py-4 px-12 rounded-2xl shadow-[0_10px_0_rgb(225,225,225)] hover:bg-slate-50 transition-all active:translate-y-1 active:shadow-none text-xl uppercase tracking-wider"
+                  >
+                    Continue Journey
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="bg-white rounded-[2.5rem] shadow-xl p-8 md:p-16 border-b-[12px] border-slate-100 min-h-[500px] flex flex-col items-center justify-center">
+            <div className="bg-indigo-50 px-4 py-1 rounded-full text-indigo-600 font-black text-xs uppercase tracking-widest mb-8 border border-indigo-100">
+              Fraction Inspection
+            </div>
+            
+            <div className="flex flex-col items-center text-9xl md:text-[10rem] font-black text-slate-900 mb-16 animate-in zoom-in duration-500">
+              <span className="leading-none">{currentFraction.num}</span>
+              <div className="h-4 w-32 md:w-48 bg-slate-900 rounded-full my-4" />
+              <span className="leading-none">{currentFraction.den}</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
+              <button 
+                onClick={() => handleGuess(true)}
+                className="group relative bg-white border-4 border-emerald-500 hover:bg-emerald-500 p-8 rounded-[2rem] transition-all duration-300 shadow-lg hover:shadow-emerald-200"
+              >
+                <div className="relative z-10 flex flex-col items-center gap-2">
+                  <CheckCircle className="text-emerald-500 group-hover:text-white transition-colors" size={40} />
+                  <span className="text-xl font-black text-emerald-700 group-hover:text-white uppercase transition-colors">Simplest Form</span>
+                </div>
+              </button>
+
+              <button 
+                onClick={() => handleGuess(false)}
+                className="group relative bg-white border-4 border-orange-400 hover:bg-orange-400 p-8 rounded-[2rem] transition-all duration-300 shadow-lg hover:shadow-orange-200"
+              >
+                <div className="relative z-10 flex flex-col items-center gap-2">
+                  <RefreshCw className="text-orange-500 group-hover:text-white transition-colors" size={40} />
+                  <span className="text-xl font-black text-orange-700 group-hover:text-white uppercase transition-colors">Can Be Reduced</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-10 text-center">
+           <p className="text-slate-400 font-bold uppercase text-xs tracking-[0.3em]">The Path to Mastery</p>
+           <p className="text-slate-500 text-sm mt-1 italic">Identify if a common factor exists to climb the ranks.</p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
